@@ -1,0 +1,26 @@
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Virtual environment
+.venv/
+venv/
+
+# Environment variables
+.env
+
+# Model and ML caches
+.cache/
+models/
+huggingface/
+
+# Test and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Generated files
+*.log
+backend_code_review.txt
+backend_structure.txt
