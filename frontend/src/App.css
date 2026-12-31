@@ -243,6 +243,73 @@
   text-align: center;
 }
 
+/* Dashboard AI Assistant shortcut */
+
+.assistant-placeholder {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  text-align: left;
+}
+
+.assistant-ready {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.assistant-ready-icon {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: #e5e2ff;
+  color: #6255df;
+  font-size: 22px;
+}
+
+.assistant-ready h3 {
+  margin: 0 0 5px;
+  color: #20243a;
+  font-size: 14px;
+}
+
+.assistant-ready p {
+  margin: 0;
+  color: #85899a;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.assistant-open-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: fit-content;
+  padding: 11px 18px;
+  border: none;
+  border-radius: 8px;
+  background: linear-gradient(110deg, #6255df, #5144c8);
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.assistant-open-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 15px rgba(91, 77, 211, 0.25);
+}
+
+.assistant-open-button span {
+  font-size: 17px;
+}
+
 footer {
   margin-top: 45px;
   color: #9298a9;
@@ -278,4 +345,27 @@ footer {
   .topbar {
     margin-bottom: 35px;
   }
+}
+
+.upload-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  background: #4f46e5;
+  color: white;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.upload-button:hover {
+  background: #4338ca;
+}
+
+.upload-button:has(input:disabled) {
+  opacity: 0.6;
+  cursor: not-allowed;
 }

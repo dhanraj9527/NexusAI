@@ -1,34 +1,54 @@
 
-from sentence_transformers import SentenceTransformer
+import os
+import numpy as np
+from google import genai
+from google.genai import types
+from dotenv import load_dotenv
 
+load_dotenv()
 
 class EmbeddingService:
 
     def __init__(self):
         """
-        Initialize the local embedding model.
+        Initialize the Gemini embedding service.
         """
-        print("Loading embedding model...")
+       
+        api_key = os.getenv("GEMINI_API_KEY")
 
-        self.model = SentenceTransformer(
-            "sentence-transformers/all-MiniLM-L6-v2",
-            device="cpu"
-        )
+        if not api_key:
+            raise ValueError("GEMINI_API_KEY is not configured.")
 
-        print("Embedding model loaded successfully!")
+        self.client = genai.Client(api_key=api_key)
 
-    def generate_embeddings(self, texts):
+        self.model_name = "gemini-embedding-001"
+        self.output_dimensions = 768
+
+        print("Gemini embedding service initialized successfully!")
+
+    def generate_embeddings(self, texts, task_type="RETRIEVAL_QUERY"):
         """
-        Convert a list of text chunks into numerical vectors.
+        Generate embeddings using Gemini.
+
+        RETRIEVAL_DOCUMENT: For document chunks.
+        RETRIEVAL_QUERY: For user questions.
         """
 
         if not texts:
             raise ValueError("Text list cannot be empty.")
 
-        embeddings = self.model.encode(
-            texts,
-            normalize_embeddings=True,
-            show_progress_bar=True
+        response = self.client.models.embed_content(
+            model=self.model_name,
+            contents=texts,
+            config=types.EmbedContentConfig(
+                task_type=task_type,
+                output_dimensionality=self.output_dimensions,
+            ),
+        )
+
+        embeddings = np.array(
+            [item.values for item in response.embeddings],
+            dtype=np.float32,
         )
 
         return embeddings

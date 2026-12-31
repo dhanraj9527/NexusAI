@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# AI development context backups
+frontend_code.txt
+frontend_structure.txt

@@ -24,3 +24,9 @@ htmlcov/
 *.log
 backend_code_review.txt
 backend_structure.txt
+
+# Development-only scripts
+list_models.py
+test_database.py
+test_llm.py
+test_security.py

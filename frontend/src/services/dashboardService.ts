@@ -1,16 +1,27 @@
-
+import { getAccessToken, handleUnauthorized } from './authService'
 import type { DashboardData } from '../types/dashboard'
 
 const API_BASE_URL = 'http://127.0.0.1:8000'
 
 export async function getDashboard(): Promise<DashboardData> {
-  const response = await fetch(`${API_BASE_URL}/api/dashboard`)
+  const token = getAccessToken()
 
-  if (!response.ok) {
-    throw new Error('Failed to fetch dashboard data')
+  const response = await fetch(`${API_BASE_URL}/api/dashboard`, {
+    method: 'GET',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+  })
+
+  if (response.status === 401) {
+    handleUnauthorized()
+    throw new Error('Session expired. Please log in again.')
   }
 
-  const data: DashboardData = await response.json()
+  if (!response.ok) {
+    throw new Error('Failed to load dashboard statistics.')
+  }
 
-  return data
+  return response.json()
 }
