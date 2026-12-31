@@ -1,7 +1,7 @@
 import { getAccessToken, handleUnauthorized } from './authService'
 import type { DashboardData } from '../types/dashboard'
 
-const API_BASE_URL = 'http://127.0.0.1:8000'
+const API_BASE_URL = 'https://nexusai-4qn8.onrender.com'
 
 export async function getDashboard(): Promise<DashboardData> {
   const token = getAccessToken()

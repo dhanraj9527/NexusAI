@@ -9,7 +9,7 @@ import type {
   ChatResponse,
 } from '../types/conversation'
 
-const API_BASE_URL = 'http://127.0.0.1:8000'
+const API_BASE_URL = 'https://nexusai-4qn8.onrender.com'
 
 function getAuthHeaders() {
   const token = getAccessToken()
