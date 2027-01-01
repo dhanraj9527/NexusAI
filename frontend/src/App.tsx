@@ -1,87 +1,207 @@
+import { useEffect, useState, useRef } from "react";
 
-import { useEffect, useState } from 'react'
-import { getDashboard } from './services/dashboardService'
-import { getAccessToken } from './services/authService'
-import type { DashboardData } from './types/dashboard'
-import { getDocuments, deleteDocument,uploadDocument } from './services/documentService'
-import type { Document } from './types/dashboard'
-import Assistant from './pages/Assistant'
-import AuthPage from './pages/AuthPage'
-import './App.css'
+import { getDashboard } from "./services/dashboardService";
+
+import {
+  getAccessToken,
+  logout,
+  getCurrentUser,
+  type UserProfile,
+  getTokenExpiry,
+} from "./services/authService";
+
+import type { DashboardData, Document } from "./types/dashboard";
+
+import {
+  getDocuments,
+  deleteDocument,
+  uploadDocument,
+} from "./services/documentService";
+
+import Assistant from "./pages/Assistant";
+import AuthPage from "./pages/AuthPage";
+
+import "./App.css";
 
 function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState(
-    () => Boolean(getAccessToken())
-  )
-  const [dashboard, setDashboard] = useState<DashboardData | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)  
-  const [documents, setDocuments] = useState<Document[]>([])
-  const [documentsLoading, setDocumentsLoading] = useState(true)
-  const [documentsError, setDocumentsError] = useState('')
-  const [deletingDocumentId, setDeletingDocumentId] = useState<string | null>(null)
-  const [deleteError, setDeleteError] = useState('')
-  const [uploading, setUploading] = useState(false)
-  const [uploadError, setUploadError] = useState('')
-  const [uploadSuccess, setUploadSuccess] = useState('')
-  const [activePage, setActivePage] = useState<'overview' | 'assistant'>('overview')
+  const [isAuthenticated, setIsAuthenticated] = useState(() =>
+    Boolean(getAccessToken()),
+  );
+
+  const [dashboard, setDashboard] = useState<DashboardData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [documents, setDocuments] = useState<Document[]>([]);
+  const [documentsLoading, setDocumentsLoading] = useState(true);
+  const [documentsError, setDocumentsError] = useState("");
+
+  const [deletingDocumentId, setDeletingDocumentId] = useState<string | null>(
+    null,
+  );
+
+  const [deleteError, setDeleteError] = useState("");
+
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+  const [uploadSuccess, setUploadSuccess] = useState("");
+
+  const [activePage, setActivePage] = useState<"overview" | "assistant">(
+    "overview",
+  );
+
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+
+  const profileRef = useRef<HTMLDivElement>(null);
+
+  /* ========================================
+     Authentication event listener
+  ======================================== */
 
   useEffect(() => {
     function handleSessionExpired() {
-      setIsAuthenticated(false)
+      setIsAuthenticated(false);
     }
 
-    window.addEventListener('auth:unauthorized', handleSessionExpired)
+    window.addEventListener("auth:unauthorized", handleSessionExpired);
 
     return () => {
-      window.removeEventListener('auth:unauthorized', handleSessionExpired)
-    }
-  }, [])
+      window.removeEventListener("auth:unauthorized", handleSessionExpired);
+    };
+  }, []);
+
+  /* ========================================
+     Load dashboard, documents and profile
+  ======================================== */
 
   useEffect(() => {
     if (!isAuthenticated) {
-      setLoading(false)
-      return
+      setLoading(false);
+      return;
     }
+
     async function loadDashboard() {
       try {
-        const data = await getDashboard()
-        console.log('Dashboard API Response:', data)
-        setDashboard(data)
-      } catch (err) {
-        setError('Unable to connect to NexusAI backend')
+        const data = await getDashboard();
+        setDashboard(data);
+      } catch {
+        setError("Unable to connect to NexusAI backend");
       } finally {
-        setLoading(false)
+        setLoading(false);
       }
     }
 
     async function loadDocuments() {
       try {
-        const data = await getDocuments()
-        setDocuments(data.documents)
+        const data = await getDocuments();
+        setDocuments(data.documents);
       } catch (err) {
         setDocumentsError(
-          err instanceof Error ? err.message : 'Unable to load documents'
-        )
+          err instanceof Error ? err.message : "Unable to load documents",
+        );
       } finally {
-        setDocumentsLoading(false)
+        setDocumentsLoading(false);
       }
     }
 
-      loadDashboard()
-      loadDocuments()
-  }, [isAuthenticated])
+    async function loadUserProfile() {
+      try {
+        const user = await getCurrentUser();
+        setUserProfile(user);
+      } catch (err) {
+        console.error("Unable to load user profile:", err);
+      }
+    }
+
+    loadDashboard();
+    loadDocuments();
+    loadUserProfile();
+  }, [isAuthenticated]);
+
+  /* ========================================
+     Close profile menu on outside click
+  ======================================== */
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        profileRef.current &&
+        !profileRef.current.contains(event.target as Node)
+      ) {
+        setShowProfileMenu(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handleClickOutside);
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
+
+  /* ========================================
+     JWT expiry handling
+  ======================================== */
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      return;
+    }
+
+    const expiryTime = getTokenExpiry();
+
+    if (expiryTime === null) {
+      console.error("Unable to determine JWT expiry time");
+      return;
+    }
+
+    const remainingTime = expiryTime - Date.now();
+
+    if (remainingTime <= 0) {
+      window.dispatchEvent(new Event("auth:unauthorized"));
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      window.dispatchEvent(new Event("auth:unauthorized"));
+    }, remainingTime);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [isAuthenticated]);
+
+  /* ========================================
+     Logout
+  ======================================== */
+
+  const handleLogout = () => {
+    logout();
+    setIsAuthenticated(false);
+    setActivePage("overview");
+  };
+
+  /* ========================================
+     Login page
+  ======================================== */
 
   if (!isAuthenticated) {
-    return <AuthPage />
+    return <AuthPage />;
   }
+
+  /* ========================================
+     Delete document
+  ======================================== */
 
   async function handleDeleteDocument(documentId: string) {
     const confirmed = window.confirm(
       "Are you sure you want to delete this document?",
     );
 
-    if (!confirmed) return;
+    if (!confirmed) {
+      return;
+    }
 
     try {
       setDeletingDocumentId(documentId);
@@ -101,12 +221,18 @@ function App() {
     }
   }
 
+  /* ========================================
+     Upload document
+  ======================================== */
+
   async function handleUploadDocument(
     event: React.ChangeEvent<HTMLInputElement>,
   ) {
     const file = event.target.files?.[0];
 
-    if (!file) return;
+    if (!file) {
+      return;
+    }
 
     try {
       setUploading(true);
@@ -116,6 +242,7 @@ function App() {
       await uploadDocument(file);
 
       const data = await getDocuments();
+
       setDocuments(data.documents);
 
       setUploadSuccess(`${file.name} uploaded successfully!`);
@@ -129,11 +256,18 @@ function App() {
     }
   }
 
+  /* ========================================
+     Main application
+  ======================================== */
+
   return (
     <div className="app-shell">
+      {/* Sidebar */}
+
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-logo">N</div>
+
           <div>
             <h2>NexusAI</h2>
             <span>Knowledge workspace</span>
@@ -157,31 +291,82 @@ function App() {
             AI Assistant
           </button>
         </nav>
-
-        <div className="sidebar-footer">
-          <span className="status-dot"></span>
-          Local development environment
-        </div>
       </aside>
 
+      {/* Main content */}
+
       <main className="main-content">
+        {/* Top navigation */}
+
         <header className="topbar">
           <span>
             My Workspace /{" "}
             {activePage === "overview" ? "Overview" : "AI Assistant"}
           </span>
+
+          {/* Profile */}
+
+          <div className="profile-container" ref={profileRef}>
+            <button
+              className="profile-button"
+              onClick={() => setShowProfileMenu((previous) => !previous)}
+            >
+              <span className="profile-avatar">
+                {userProfile?.name?.charAt(0).toUpperCase() || "U"}
+              </span>
+
+              <span className="profile-label">My Profile</span>
+
+              <span className="profile-arrow">
+                {showProfileMenu ? "▲" : "▼"}
+              </span>
+            </button>
+
+            {showProfileMenu && (
+              <div className="profile-dropdown">
+                <div className="profile-dropdown-heading">
+                  <span className="profile-avatar">
+                    {userProfile?.name?.charAt(0).toUpperCase() || "U"}
+                  </span>
+
+                  <div>
+                    <strong>{userProfile?.name || "Loading profile..."}</strong>
+
+                    <p>{userProfile?.email || "Please wait..."}</p>
+                  </div>
+                </div>
+
+                <div className="profile-divider"></div>
+
+                <button className="logout-button" onClick={handleLogout}>
+                  <span>↪</span>
+                  Logout
+                </button>
+              </div>
+            )}
+          </div>
         </header>
+
+        {/* ========================================
+            Overview page
+        ======================================== */}
 
         {activePage === "overview" ? (
           <>
+            {/* Welcome section */}
+
             <section className="welcome-section" id="overview">
               <p className="eyebrow">YOUR KNOWLEDGE WORKSPACE</p>
+
               <h1>Welcome to NexusAI</h1>
+
               <p>
                 Your intelligent workspace for exploring, understanding and
                 connecting knowledge.
               </p>
             </section>
+
+            {/* Statistics */}
 
             <section className="stats-grid">
               {loading && <p>Loading dashboard...</p>}
@@ -192,30 +377,41 @@ function App() {
                 <>
                   <div className="stat-card">
                     <p>Documents indexed</p>
+
                     <h2>{dashboard.statistics.documents_indexed}</h2>
+
                     <span>Documents in your knowledge base</span>
                   </div>
 
                   <div className="stat-card">
                     <p>Questions asked</p>
+
                     <h2>{dashboard.statistics.questions_asked}</h2>
+
                     <span>Questions answered by NexusAI</span>
                   </div>
 
                   <div className="stat-card">
                     <p>Sources available</p>
+
                     <h2>{dashboard.statistics.sources_available}</h2>
+
                     <span>Knowledge sources indexed</span>
                   </div>
                 </>
               )}
             </section>
 
+            {/* Dashboard panels */}
+
             <section className="content-grid">
-              <div className="panel" id="documents">
+              {/* Recent Documents panel */}
+
+              <div className="panel documents-panel" id="documents-panel">
                 <div className="panel-heading">
                   <div>
                     <h2>Recent Documents</h2>
+
                     <p>Your recently added knowledge sources</p>
                   </div>
 
@@ -240,48 +436,60 @@ function App() {
                   <p style={{ color: "#16a34a" }}>{uploadSuccess}</p>
                 )}
 
-                {documentsLoading && <p>Loading documents...</p>}
+                {/* Only this area scrolls on desktop */}
 
-                {documentsError && <p>{documentsError}</p>}
+                <div className="document-list" id="documents">
+                  {documentsLoading && <p>Loading documents...</p>}
 
-                {!documentsLoading &&
-                  !documentsError &&
-                  documents.length === 0 && (
-                    <div className="empty-state">
-                      <div className="empty-icon">+</div>
-                      <h3>No documents yet</h3>
-                      <p>Your uploaded documents will appear here.</p>
-                    </div>
+                  {documentsError && <p>{documentsError}</p>}
+
+                  {deleteError && (
+                    <p style={{ color: "#dc2626" }}>{deleteError}</p>
                   )}
 
-                {deleteError && (
-                  <p style={{ color: "red" }}>{deleteError}</p>
-                )}
+                  {!documentsLoading &&
+                    !documentsError &&
+                    documents.length === 0 && (
+                      <div className="empty-state">
+                        <div className="empty-icon">+</div>
 
-                {documents.map((doc) => (
-                  <div className="document-item" key={doc.id}>
-                    <div>
-                      <h3>{doc.filename}</h3>
-                      <p>
-                        {doc.file_type} · {doc.total_chunks} chunks
-                      </p>
-                    </div>
+                        <h3>No documents yet</h3>
 
-                    <button
-                      onClick={() => handleDeleteDocument(doc.id)}
-                      disabled={deletingDocumentId === doc.id}
-                    >
-                      {deletingDocumentId === doc.id
-                        ? "Deleting..."
-                        : "Delete"}
-                    </button>
-                  </div>
-                ))}
+                        <p>Your uploaded documents will appear here.</p>
+                      </div>
+                    )}
+
+                  {!documentsLoading &&
+                    documents.map((doc) => (
+                      <div className="document-item" key={doc.id}>
+                        <div>
+                          <h3>{doc.filename}</h3>
+
+                          <p>
+                            {doc.file_type} · {doc.total_chunks} chunks
+                          </p>
+                        </div>
+
+                        <button
+                          onClick={() => handleDeleteDocument(doc.id)}
+                          disabled={deletingDocumentId === doc.id}
+                        >
+                          {deletingDocumentId === doc.id
+                            ? "Deleting..."
+                            : "Delete"}
+                        </button>
+                      </div>
+                    ))}
+                </div>
               </div>
+
+              {/* Ask NexusAI panel */}
 
               <div className="panel assistant-panel" id="assistant">
                 <p className="eyebrow">AI POWERED KNOWLEDGE</p>
+
                 <h2>Ask NexusAI</h2>
+
                 <p>
                   Get answers from your documents using retrieval-augmented
                   generation.
@@ -289,21 +497,21 @@ function App() {
 
                 <div className="assistant-placeholder">
                   <div className="assistant-ready">
-                    <div className="assistant-ready-icon">
-                      ✦
-                    </div>
+                    <div className="assistant-ready-icon">✦</div>
 
                     <div>
                       <h3>Your AI assistant is ready</h3>
+
                       <p>
-                        Start a conversation and explore insights from your documents.
+                        Start a conversation and explore insights from your
+                        documents.
                       </p>
                     </div>
                   </div>
 
                   <button
                     className="assistant-open-button"
-                    onClick={() => setActivePage('assistant')}
+                    onClick={() => setActivePage("assistant")}
                   >
                     Open AI Assistant
                     <span>→</span>
@@ -312,12 +520,16 @@ function App() {
               </div>
             </section>
 
+            {/* Footer */}
+
             <footer id="settings">
               NexusAI · Agentic Knowledge Intelligence Platform
             </footer>
           </>
         ) : (
-          <section>
+          /* AI Assistant page */
+
+          <section className="assistant-wrapper">
             <Assistant />
           </section>
         )}
@@ -326,4 +538,4 @@ function App() {
   );
 }
 
-export default App
+export default App;

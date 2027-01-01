@@ -23,14 +23,18 @@ function Assistant() {
   const [loading, setLoading] = useState(true)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
-  const messagesEndRef = useRef<HTMLDivElement | null>(null)
+  const chatMessagesRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'end',
-    })
-  }, [messages, sending])
+    const chatContainer = chatMessagesRef.current;
+
+    if (chatContainer) {
+      chatContainer.scrollTo({
+        top: chatContainer.scrollHeight,
+        behavior: "smooth",
+      });
+    }
+  }, [messages, sending]);
 
   useEffect(() => {
     loadConversations()
@@ -133,24 +137,20 @@ function Assistant() {
         <div className="conversation-heading">
           <h2>Conversations</h2>
 
-          <button onClick={handleNewConversation}>
-            New Chat
-          </button>
+          <button onClick={handleNewConversation}>New Chat</button>
         </div>
 
         {loading && <p>Loading conversations...</p>}
 
         {!loading && conversations.length === 0 && (
-          <p className="conversation-empty">
-            No conversations yet.
-          </p>
+          <p className="conversation-empty">No conversations yet.</p>
         )}
 
-        {conversations.map(conversation => (
+        {conversations.map((conversation) => (
           <button
             key={conversation.id}
             className={`conversation-item ${
-              activeConversationId === conversation.id ? 'selected' : ''
+              activeConversationId === conversation.id ? "selected" : ""
             }`}
             onClick={() => handleSelectConversation(conversation.id)}
           >
@@ -165,22 +165,17 @@ function Assistant() {
           <p>Ask questions about your uploaded documents.</p>
         </div>
 
-        <div className="chat-messages">
+        <div className="chat-messages" ref={chatMessagesRef}>
           {!activeConversationId && (
             <div className="chat-empty">
               <h3>Welcome to NexusAI</h3>
-              <p>Create a new conversation to start asking questions.</p>
+              <p>Create a new conversation to start asking questions or Choose previous conversation.</p>
             </div>
           )}
 
-          {messages.map(message => (
-            <div
-              key={message.id}
-              className={`chat-message ${message.role}`}
-            >
-              <strong>
-                {message.role === 'user' ? 'You' : 'NexusAI'}
-              </strong>
+          {messages.map((message) => (
+            <div key={message.id} className={`chat-message ${message.role}`}>
+              <strong>{message.role === "user" ? "You" : "NexusAI"}</strong>
 
               <p>{message.content}</p>
             </div>
@@ -193,7 +188,6 @@ function Assistant() {
             </div>
           )}
 
-          <div ref={messagesEndRef} />
         </div>
 
         {error && <p className="assistant-error">{error}</p>}
@@ -201,11 +195,11 @@ function Assistant() {
         <div className="chat-input-area">
           <textarea
             value={question}
-            onChange={event => setQuestion(event.target.value)}
+            onChange={(event) => setQuestion(event.target.value)}
             placeholder={
               activeConversationId
-                ? 'Ask something about your documents...'
-                : 'Create a new conversation first...'
+                ? "Ask something about your documents..."
+                : "Create a new conversation first..."
             }
             disabled={!activeConversationId || sending}
             maxLength={2000}
@@ -214,17 +208,15 @@ function Assistant() {
           <button
             onClick={handleSendMessage}
             disabled={
-              !activeConversationId ||
-              question.trim().length < 3 ||
-              sending
+              !activeConversationId || question.trim().length < 3 || sending
             }
           >
-            {sending ? 'Sending...' : 'Send'}
+            {sending ? "Sending..." : "Send"}
           </button>
         </div>
       </section>
     </div>
-  )
+  );
 }
 
 export default Assistant
